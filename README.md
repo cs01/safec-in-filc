@@ -1,8 +1,12 @@
-# Safe C functions inside a Fil-C program
+# Calling Safe C from Fil-C
 
-A small [Fil-C](https://fil-c.org) program whose hot loops are built by [Safe C](https://github.com/safe-c-project/safe-c). They run at 67% to 98% of plain C speed and stay memory safe. Neither compiler was changed.
+[Fil-C](https://fil-c.org) has an escape hatch, `zunsafe_call`, for calling code it didn't compile. It trusts that code completely, and it's meant for assembly kernels. This repo shows a way to use it and stay memory safe: build the code on the other side with [Safe C](https://github.com/safe-c-project/safe-c). Neither compiler was changed.
 
-Fil-C can already call code it didn't compile, with `zunsafe_call`. It trusts that code completely, and it's meant for assembly kernels. Safe C checks the things Fil-C has to trust.
+1. **Fil-C checks the buffer at the call:** it is real, big enough and not freed.
+2. **Safe C checks the code inside:** it stays inside the buffer, and doesn't keep or free it.
+3. **The linker checks that Safe C built it**, if you [ask it to](#who-checks-what).
+
+It works for any function that takes plain buffers. The examples are hot loops, a JSON parser, crypto and a zstd decoder, because that is where Fil-C's checks cost the most.
 
 ```c
 // loops.c, built by Safe C
