@@ -54,6 +54,26 @@ The input has a number that is too large, and the write lands in `balance`, an o
 
 Fil-C's check at the call passes in both of the last two rows, because the buffers themselves are fine. The bad index is inside the data.
 
+## What the annotations mean
+
+An annotation on a parameter tells Safe C how much memory the pointer refers to. The same words tell the caller what Fil-C has to check before the call:
+
+| Parameter | It points to | Fil-C checks before the call |
+|---|---|---|
+| `T *__counted_by(n) p` | `n` elements | `n * sizeof(T)` bytes |
+| `T *_Nullable __counted_by_or_null(n) p` | `n` elements, or it is null | the same, unless `p` is null |
+| `void *__sized_by(n) p` | `n` bytes | `n` bytes |
+| `T *__ended_by(end) p` | everything from `p` up to `end` | the bytes between them, in one object |
+| `T *p` | one `T` | `sizeof(T)` bytes |
+
+This repo uses the two `__counted_by` forms. The others work in Safe C but haven't been tried with Fil-C here.
+
+- **The call doesn't change.** An annotated parameter is still an ordinary 8-byte pointer, so Fil-C can pass it like any other C argument.
+- **Inside the function, a local copy of the pointer is wide.** It holds the address and both bounds, so `q = p + 4` can still be checked. The optimizer drops the parts it doesn't need.
+- **Other compilers ignore them.** A `#define` turns the annotations into nothing.
+
+More: [Safe C's bounds guide](https://safe-c-project.github.io/docs/bounds/) and [Clang's `-fbounds-safety`](https://clang.llvm.org/docs/BoundsSafety/BoundsSafety.html), where they come from.
+
 ## Who checks what
 
 | | Checked by |
