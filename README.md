@@ -1,6 +1,6 @@
 # Safe C functions inside a Fil-C program
 
-A small [Fil-C](https://fil-c.org) program whose hot loops are built by [Safe C](https://github.com/safe-c-project/safe-c). They run at close to plain C speed and stay memory safe. Neither compiler was changed.
+A small [Fil-C](https://fil-c.org) program whose hot loops are built by [Safe C](https://github.com/safe-c-project/safe-c). They run at 67% to 98% of plain C speed and stay memory safe. Neither compiler was changed.
 
 Fil-C can already call code it didn't compile, with `zunsafe_call`. It trusts that code completely, and it's meant for assembly kernels. Safe C checks the things Fil-C has to trust.
 
@@ -16,7 +16,21 @@ static inline uint64_t sum(const uint32_t *p, size_t n) {
 }
 ```
 
-A larger example is in [`zstd/`](zstd): with zstd's whole decoder in Safe C, a Fil-C program decodes 1.5x faster than with Fil-C alone.
+**Speed, with plain C as 100%:**
+
+| | Plain C | Fil-C | Fil-C + Safe C |
+|---|---|---|---|
+| JSON parser ([jsmn](https://github.com/zserge/jsmn)) | 100% | 44% | **98%** |
+| follow indexes in the data | 100% | 62% | **96%** |
+| SHA-256 | 100% | 54% | **95%** |
+| ChaCha20 | 100% | 36% | **87%** |
+| zstd decoder (not fully checked, see [`zstd/`](zstd)) | 100% | 53% | **81%** |
+| sum | 100% | 7% | **79%** |
+| sort | 100% | 46% | **67%** |
+
+All three builds give the same output. Except for zstd, everything passes all of Safe C's checks and has no `__unsafe`. Plain C and Safe C use clang 24 and Fil-C its own clang 20, so part of its gap may come from the compiler.
+
+The JSON parser and the crypto are in [`more/`](more).
 
 ## Who checks what
 
@@ -59,4 +73,7 @@ A call would check that `p` has `n` elements (and is writable, unless it's `cons
 ./build.sh path/to/safe-c/clang      # Mac or Linux
 ./run.sh path/to/filc-0.687          # ARM Linux, after Fil-C's setup.sh
 tests/run.sh path/to/filc-0.687
+
+more/build.sh path/to/safe-c/clang path/to/linux-sysroot
+more/run.sh path/to/filc-0.687 file.json
 ```

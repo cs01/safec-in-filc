@@ -1,5 +1,9 @@
 // Three loops over a buffer of numbers. Built by Safe C and called from Fil-C.
+#ifdef __SAFE_C__
 #include <safec.h>
+#else
+#define __counted_by(n)
+#endif
 #include <stddef.h>
 #include <stdint.h>
 

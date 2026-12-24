@@ -4,11 +4,11 @@ A Fil-C program that decodes files with [zstd](https://github.com/facebook/zstd)
 
 zstd's own structs are full of pointers. They live in the work area, which only the decoder reads, so Fil-C never needs to know about them.
 
-| Decoding, 10 files | MB/s | Compared with C |
+| Decoding, 10 files | MB/s | Of plain C |
 |---|---|---|
-| Plain C | 1804 | |
-| All Fil-C | 954 | 1.9x slower |
-| Fil-C with the Safe C decoder | 1463 | 1.2x slower |
+| Plain C | 1804 | 100% |
+| Fil-C | 954 | 53% |
+| Fil-C with the Safe C decoder | 1463 | 81% |
 
 All three builds use the same source and give the same output. They also agree on 3,200 corrupted inputs. Plain C and Safe C are built by clang 24, Fil-C by its own clang 20, so part of the difference may come from the compilers.
 
