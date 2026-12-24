@@ -76,6 +76,8 @@ More: [Safe C's bounds guide](https://safe-c-project.github.io/docs/bounds/) and
 
 ## Who checks what
 
+Fil-C doesn't know that `sum` is safe. `zunsafe_buf_call(size, "sum", ...)` jumps to whatever code the linker finds under that name. The safety comes from these checks:
+
 | | Checked by |
 |---|---|
 | `p` has `n` elements and isn't freed | Fil-C, once at the call |
@@ -83,8 +85,18 @@ More: [Safe C's bounds guide](https://safe-c-project.github.io/docs/bounds/) and
 | the function doesn't keep or free `p` | Safe C, when it compiles |
 | the function has no unsafe casts or uninitialized pointers | Safe C, when it compiles |
 | the memory isn't reused during the call | Fil-C's garbage collector (tested, see the first question) |
+| the linked function is the one Safe C built | the linker, **if you ask it to** (see below) |
+| the wrapper checks the right size | **nobody**: it is written by hand |
 
 Code inside Safe C's `__unsafe` is trusted. These loops have none.
+
+**Asking the linker.** Safe C leaves a symbol next to every function it builds. Its name has a hash of the function's type, annotations included. Requiring that symbol makes the link fail if `count` was built by something else, or with other annotations:
+
+```
+filcc main.c count.o -Wl,--require-defined=__safec_type_differs_or_defined_without_safe_c.count.50C05D9A6967CEB
+```
+
+`why/run.sh` shows it: the plain C `count` is refused and the Safe C one links. It catches mistakes, not someone who adds the symbol to other code on purpose. Only `why/run.sh` uses it so far.
 
 ## Limits
 
@@ -108,6 +120,8 @@ __attribute__((safe_c)) uint64_t sum(const uint32_t *__counted_by(n) p, size_t n
 ```
 
 A call would check that `p` has `n` elements (and is writable, unless it's `const`), then call `sum` directly. Nobody could forget the check or get it wrong. Fil-C should refuse the declaration if it can't check it: a pointer with no count, or a buffer that holds pointers.
+
+If it also required Safe C's symbol for `sum`, it would refuse a `sum` that Safe C didn't build. Then neither the check nor the linked code would have to be trusted to be the right one.
 
 ## Run it
 

@@ -10,4 +10,12 @@ for v in filc plain safec; do
   if [ $rc -ge 128 ]; then echo "stopped (exit $rc)"; else echo "NOT STOPPED (exit $rc)"; fi
   if [ $v = plain ]; then [ $rc = 0 ] && grep -q 'after:  101' "$O/out" || fail=1; else [ $rc -ge 128 ] || fail=1; fi
 done
+# Safe C leaves this symbol next to count(). The number is a hash of count()'s type, annotations included. Asking the
+# linker for it refuses a count() that something else built, or that was built with other annotations.
+M=__safec_type_differs_or_defined_without_safe_c.count.50C05D9A6967CEB
+for v in plain safec; do
+  if $F main.c count_$v.o -Wl,--require-defined=$M -o "$O/marked" 2> "$O/err"; then r=links; else r="refused by the linker"; grep -q "$M" "$O/err" || r="failed for another reason"; fi
+  echo "== asking for Safe C's marker, count_$v.o: $r"
+  case $v:$r in plain:refused*|safec:links) ;; *) cat "$O/err"; fail=1;; esac
+done
 exit $fail
