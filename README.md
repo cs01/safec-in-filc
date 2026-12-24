@@ -16,6 +16,8 @@ static inline uint64_t sum(const uint32_t *p, size_t n) {
 }
 ```
 
+A larger example is in [`zstd/`](zstd): with zstd's whole decoder in Safe C, a Fil-C program decodes 1.5x faster than with Fil-C alone.
+
 ## Who checks what
 
 | | Checked by |
@@ -38,8 +40,18 @@ Code inside Safe C's `__unsafe` is trusted. These loops have none.
 ## Open questions
 
 1. When another thread frees the buffer during the call, the memory stayed intact in our test. Does Fil-C guarantee that for pointers passed to `zunsafe_call`?
-2. Could Fil-C write the wrapper, given an attribute on the declaration and `__counted_by(n)`?
+2. Could Fil-C write the wrapper? See the suggestion below.
 3. What would work for buffers that hold pointers: handles that only Fil-C can open, or a Safe C mode that follows Fil-C's memory layout?
+
+## Suggestion: let Fil-C write the wrapper
+
+`__counted_by(n)` already says what has to be checked. If Fil-C could read it, `loops.h` would be one ordinary declaration:
+
+```c
+__attribute__((safe_c)) uint64_t sum(const uint32_t *__counted_by(n) p, size_t n);
+```
+
+A call would check that `p` has `n` elements (and is writable, unless it's `const`), then call `sum` directly. Nobody could forget the check or get it wrong. Fil-C should refuse the declaration if it can't check it: a pointer with no count, or a buffer that holds pointers.
 
 ## Run it
 

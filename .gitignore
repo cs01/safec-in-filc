@@ -1,1 +1,4 @@
 *.o
+zstd/lib/
+zstd/c/
+zstd/sc/
