@@ -30,7 +30,7 @@ static inline uint64_t sum(const uint32_t *p, size_t n) {
 
 All three builds give the same output. Except for zstd, everything passes all of Safe C's checks and has no `__unsafe`. Plain C and Safe C use clang 24 and Fil-C its own clang 20, so part of its gap may come from the compiler.
 
-The JSON parser and the crypto are in [`more/`](more).
+The JSON parser and the crypto are in [`more/`](more). [`HOT-LOOP.md`](HOT-LOOP.md) shows the assembly of `sum` before and after, and [`RESULTS.md`](RESULTS.md) has the full output of every test.
 
 ## Why not call plain C?
 
