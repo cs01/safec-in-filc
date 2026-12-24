@@ -32,6 +32,28 @@ All three builds give the same output. Except for zstd, everything passes all of
 
 The JSON parser and the crypto are in [`more/`](more).
 
+## Why not call plain C?
+
+You can: `zunsafe_call` runs any C code, and that is the fastest option. But Fil-C can't see inside the call, so a bug there can corrupt the rest of the program. Safe C keeps the checks inside the call.
+
+`why/` has one function with one bug, built three ways. It counts numbers and trusts that each one is below `n`:
+
+```c
+void count(uint32_t *__counted_by(n) counts, size_t n, const uint32_t *__counted_by(len) data, size_t len) {
+  for (size_t i = 0; i < len; i++) counts[data[i]]++;
+}
+```
+
+The input has a number that is too large, and the write lands in `balance`, an object that `count` was never given:
+
+| `count` is built by | What happens | `balance` |
+|---|---|---|
+| Fil-C | stopped at the bad write | still 100 |
+| plain C, called from Fil-C | **keeps running, exit code 0** | **changed to 101** |
+| Safe C, called from Fil-C | stopped at the bad write | still 100 |
+
+Fil-C's check at the call passes in both of the last two rows, because the buffers themselves are fine. The bad index is inside the data.
+
 ## Who checks what
 
 | | Checked by |
@@ -73,6 +95,9 @@ A call would check that `p` has `n` elements (and is writable, unless it's `cons
 ./build.sh path/to/safe-c/clang      # Mac or Linux
 ./run.sh path/to/filc-0.687          # ARM Linux, after Fil-C's setup.sh
 tests/run.sh path/to/filc-0.687
+
+why/build.sh path/to/safe-c/clang
+why/run.sh path/to/filc-0.687
 
 more/build.sh path/to/safe-c/clang path/to/linux-sysroot
 more/run.sh path/to/filc-0.687 file.json
